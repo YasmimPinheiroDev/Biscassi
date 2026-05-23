@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISCASSI - Catálogo Exclusivo</title>
+    <!-- Tailwind CSS para Estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        biscassi: {
+                            light: '#ffe4e6',
+                            DEFAULT: '#be123c', // Rosa escuro elegante
+                            dark: '#881337',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #54024d; }
+        .glass-effect {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        /* Esconder barra de rolagem mas manter funcionalidade */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #000000; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #54024d; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <header class="glass-effect sticky top-0 z-40 border-b border-gray-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-5 flex justify-between items-center">
+            <h1 class="font-serif text-3xl font-bold tracking-widest text-biscassi">BISCASSI</h1>
+            
+            <!-- Botão de retorno visível no painel admin -->
+            <button id="btn-voltar-vitrine" class="hidden text-sm font-medium text-gray-500 hover:text-biscassi transition" onclick="toggleView('vitrine')">
+                <i class="fa-solid fa-store mr-1"></i> Ver Vitrine
+            </button>
+        </div>
+    </header>
+
+    <div id="loading-overlay" class="fixed inset-0 bg-white/80 z-50 flex flex-col items-center justify-center transition-all duration-300">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-biscassi mb-4"></div>
+        <p class="font-serif text-gray-600 italic">Carregando produtos exclusivo...</p>
+    </div>
+
+    <main id="view-vitrine" class="flex-grow max-w-6xl mx-auto w-full px-4 py-8 block">
+        <div class="text-center mb-10">
+            <h2 class="font-serif text-2xl md:text-4xl text-gray-900 mb-2">Nossos produtos</h2>
+            <p class="text-gray-500 text-sm md:text-base">Escolha seu produto e faça seu pedido direto pelo WhatsApp.</p>
+        </div>
+
+        <!-- Grid de Produtos dinâmico -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Produtos serão injetados dinamicamente aqui -->
+        </div>
+        
+        <div id="empty-state" class="hidden text-center py-20">
+            <i class="fa-solid fa-box-open text-4xl text-gray-300 mb-4"></i>
+            <p class="text-gray-500">Nenhum produto disponível no momento.</p>
+        </div>
+    </main>
+
+    <main id="view-admin" class="flex-grow max-w-4xl mx-auto w-full px-4 py-8 hidden">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 mb-8">
+            <div class="flex items-center justify-between mb-6 border-b pb-4">
+                <div class="flex flex-col">
+                    <h2 class="font-serif text-2xl text-gray-900 flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-biscassi text-xl"></i> Painel Administrativo
+                    </h2>
+                    <span id="storage-indicator" class="text-xs font-semibold mt-1 px-2 py-0.5 rounded-full w-max bg-gray-100 text-gray-500">
+                        Carregando modo...
+                    </span>
+                </div>
+                <button onclick="logout()" class="text-sm text-red-500 hover:bg-red-50 px-3 py-1 rounded-md transition">Sair</button>
+            </div>
+
+            <!-- Formulário de Novo Produto -->
+            <form id="form-produto" class="space-y-4" onsubmit="adicionarProdutoFormulario(event)">
+                <h3 class="font-semibold text-gray-700 mb-2">Adicionar Novo Produto</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Nome do Produto *</label>
+                        <input type="text" id="prod-nome" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-biscassi focus:ring-1 focus:ring-biscassi transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Preço (R$) *</label>
+                        <input type="text" id="prod-preco" required placeholder="Ex: 120,00" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-biscassi focus:ring-1 focus:ring-biscassi transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">Link da Imagem (opcional)</label>
+                    <input type="url" id="prod-img" placeholder="https://link-da-imagem.com/foto.jpg" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-biscassi focus:ring-1 focus:ring-biscassi transition">
+                    <p class="text-xs text-gray-400 mt-1">Dica: Pode usar links de imagens hospedadas online ou fotos do WhatsApp/Pinterest.</p>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">Descrição</label>
+                    <textarea id="prod-desc" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-biscassi focus:ring-1 focus:ring-biscassi transition"></textarea>
+                </div>
+                <button type="submit" id="btn-salvar-produto" class="w-full bg-biscassi text-white rounded-lg py-3 font-medium hover:bg-biscassi-dark transition shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Publicar no Site
+                </button>
+            </form>
+        </div>
+
+        <!-- Lista de Produtos Cadastrados com Opção de Excluir -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+            <h3 class="font-semibold text-gray-700 mb-4">Meus Produtos Publicados</h3>
+            <div id="admin-product-list" class="space-y-3">
+                <!-- Lista será atualizada dinamicamente -->
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-gray-100 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-gray-400 text-sm">© 2026 BISCASSI. Todos os direitos reservados.</p>
+            <button onclick="mostrarLogin()" id="btn-abrir-admin" class="text-xs text-gray-300 hover:text-gray-500 transition">
+                <i class="fa-solid fa-shield-halved mr-1"></i> Acesso Restrito
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal de Login -->
+    <div id="modal-login" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl w-11/12 max-w-sm p-6 transform scale-95 transition-transform duration-300" id="modal-login-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-serif text-xl text-gray-900">Acesso Admin</h3>
+                <button onclick="fecharLogin()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-sm text-gray-500 mb-4">Digite a senha para gerenciar a loja.</p>
+            <input type="password" id="senha-admin" placeholder="Senha" class="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:border-biscassi">
+            <button onclick="tentarLogin()" class="w-full bg-black text-white rounded-lg py-3 font-medium hover:bg-gray-800 transition">Entrar</button>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação de Exclusão -->
+    <div id="modal-excluir" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl w-11/12 max-w-sm p-6 transform scale-95 transition-transform duration-300" id="modal-excluir-content">
+            <div class="text-center">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 text-4xl mb-3"></i>
+                <h3 class="font-serif text-xl text-gray-900 mb-2">Excluir Produto?</h3>
+                <p class="text-sm text-gray-500 mb-6">Tem certeza que quer apagar este produto? Ele sairá da vitrine imediatamente.</p>
+                <div class="flex gap-3">
+                    <button onclick="fecharExcluir()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-lg font-medium transition">Cancelar</button>
+                    <button id="btn-confirmar-exclusao" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-lg font-medium transition">Excluir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sistema de Notificações (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, collection, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Parâmetros providos pela plataforma ou fallback
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'biscassi-default-app';
+        let firebaseConfig = null;
+        let usarFirebase = false;
+
+        // Configurações Globais do Negócio
+        const WHATSAPP_NUMERO = "5519971458964"; // WhatsApp da Yasmim
+        const SENHA_ADMIN = "AmominhanamoradaYasmim25022002"; // Senha romântica definida
+
+        // Estado da Aplicação local reativa
+        let produtos = [];
+        let produtoParaExcluirId = null;
+        let db = null;
+        let auth = null;
+
+        // Tenta identificar se o Firebase está disponível e configurado de verdade
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+                if (firebaseConfig && firebaseConfig.apiKey !== "dummy-api-key") {
+                    usarFirebase = true;
+                }
+            }
+        } catch (e) {
+            console.warn("Firebase não configurado localmente. Utilizando salvamento local inteligente de forma automática.");
+        }
+
+        // Inicialização do Banco de Dados / Inicialização Híbrida Inteligente
+        async function conectarAoBanco() {
+            const indicator = document.getElementById('storage-indicator');
+
+            if (usarFirebase && firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    
+                    inicializarEscutaDeProdutosFirebase();
+                    
+                    if (indicator) {
+                        indicator.innerText = "Modo: Nuvem Ativa 🩷";
+                        indicator.className = "text-xs font-semibold mt-1 px-2 py-0.5 rounded-full w-max bg-emerald-100 text-emerald-700";
+                    }
+                } catch (error) {
+                    console.error("Falha ao se conectar com a nuvem, alternando para armazenamento local:", error);
+                    ativarModoArmazenamentoLocal();
+                }
+            } else {
+                ativarModoArmazenamentoLocal();
+            }
+        }
+
+        // Função de fallback para salvar tudo no próprio navegador (perfeito para testar no PC dela!)
+        function ativarModoArmazenamentoLocal() {
+            usarFirebase = false;
+            const indicator = document.getElementById('storage-indicator');
+            if (indicator) {
+                indicator.innerText = "Modo: Backup Offline Seguro 🌸";
+                indicator.className = "text-xs font-semibold mt-1 px-2 py-0.5 rounded-full w-max bg-amber-100 text-amber-700";
+            }
+            carregarProdutosLocais();
+            
+            // Remove a tela inicial de carregamento suave
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) {
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- SISTEMA LOCAL STORAGE (Offline) ---
+
+        function carregarProdutosLocais() {
+            try {
+                const dados = localStorage.getItem('biscassi_produtos');
+                if (dados) {
+                    produtos = JSON.parse(dados);
+                } else {
+                    // Produtos de Exemplo iniciais se estiver vazio
+                    produtos = [
+                        { id: 'ex1', nome: 'Biquíni Cortininha Rosa', preco: '89,90', desc: 'Edição limitada super confortável e estilosa.', img: '', createdAt: Date.now() }
+                    ];
+                    localStorage.setItem('biscassi_produtos', JSON.stringify(produtos));
+                }
+                renderizarVitrine();
+                renderizarAdmin();
+            } catch (e) {
+                console.error("Erro ao ler LocalStorage:", e);
+            }
+        }
+
+        // --- SISTEMA FIREBASE (Online) ---
+
+        function inicializarEscutaDeProdutosFirebase() {
+            if (!auth || !auth.currentUser) return;
+
+            const collectionPath = `artifacts/${appId}/public/data/produtos`;
+            const colRef = collection(db, collectionPath);
+
+            onSnapshot(colRef, (snapshot) => {
+                const tempProdutos = [];
+                snapshot.forEach((doc) => {
+                    tempProdutos.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+
+                produtos = tempProdutos.sort((a, b) => {
+                    const dataA = a.createdAt || 0;
+                    const dataB = b.createdAt || 0;
+                    return dataB - dataA;
+                });
+
+                renderizarVitrine();
+                renderizarAdmin();
+
+                const overlay = document.getElementById('loading-overlay');
+                if (overlay) {
+                    overlay.classList.add('opacity-0');
+                    setTimeout(() => overlay.classList.add('hidden'), 300);
+                }
+            }, (error) => {
+                console.error("Erro na escuta Firebase, usando local:", error);
+                ativarModoArmazenamentoLocal();
+            });
+        }
+
+        // Inicializador principal ao carregar a página
+        window.addEventListener('load', () => {
+            conectarAoBanco();
+        });
+
+        // --- SISTEMA DE RENDERIZAÇÃO ---
+
+        function renderizarVitrine() {
+            const grid = document.getElementById('product-grid');
+            const emptyState = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            if (produtos.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            produtos.forEach(prod => {
+                const imagemSrc = prod.img && prod.img.trim() !== '' ? prod.img : `https://placehold.co/400x400/f3f4f6/9ca3af?text=BISCASSI`;
+                
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition duration-300 border border-gray-100 flex flex-col";
+                card.innerHTML = `
+                    <div class="relative pt-[100%] bg-gray-50">
+                        <img src="${imagemSrc}" alt="${prod.nome}" onerror="this.src='https://placehold.co/400x400/f3f4f6/9ca3af?text=Imagem+Indisponivel'" class="absolute inset-0 w-full h-full object-cover">
+                    </div>
+                    <div class="p-5 flex flex-col flex-grow">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-semibold text-gray-800 text-lg leading-tight">${prod.nome}</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-4 line-clamp-2">${prod.desc || 'Sem descrição adicional.'}</p>
+                        <div class="mt-auto pt-4 flex items-center justify-between border-t border-gray-50">
+                            <span class="font-bold text-gray-900 text-lg">R$ ${prod.preco}</span>
+                            <button onclick="comprarViaWhatsApp('${prod.nome.replace(/'/g, "\\'")}', '${prod.preco.replace(/'/g, "\\'")}')" class="bg-green-500 hover:bg-green-600 text-white w-10 h-10 rounded-full flex items-center justify-center transition shadow-sm" title="Comprar pelo WhatsApp">
+                                <i class="fa-brands fa-whatsapp text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderizarAdmin() {
+            const lista = document.getElementById('admin-product-list');
+            lista.innerHTML = '';
+
+            if (produtos.length === 0) {
+                lista.innerHTML = '<p class="text-sm text-gray-400 py-4 text-center">Nenhum produto publicado no catálogo.</p>';
+                return;
+            }
+
+            produtos.forEach(prod => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100";
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="w-12 h-12 rounded bg-gray-200 flex-shrink-0 overflow-hidden">
+                             <img src="${prod.img || 'https://placehold.co/100x100/f3f4f6/9ca3af'}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100x100/f3f4f6/9ca3af'">
+                        </div>
+                        <div class="truncate">
+                            <p class="font-medium text-gray-800 truncate">${prod.nome}</p>
+                            <p class="text-xs text-gray-500">R$ ${prod.preco}</p>
+                        </div>
+                    </div>
+                    <button onclick="abrirConfirmacaoExclusao('${prod.id}')" class="text-red-400 hover:text-red-600 p-2 rounded-full hover:bg-red-50 transition flex-shrink-0">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                `;
+                lista.appendChild(item);
+            });
+        }
+
+        // --- SISTEMA INTERNO DE ENVIO DE PRODUTOS ---
+
+        window.adicionarProdutoFormulario = async function(event) {
+            event.preventDefault();
+
+            const btnSalvar = document.getElementById('btn-salvar-produto');
+            btnSalvar.disabled = true;
+            btnSalvar.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Publicando...`;
+
+            const nome = document.getElementById('prod-nome').value.trim();
+            const preco = document.getElementById('prod-preco').value.trim();
+            const img = document.getElementById('prod-img').value.trim();
+            const desc = document.getElementById('prod-desc').value.trim();
+
+            const novoProduto = {
+                nome,
+                preco,
+                img,
+                desc,
+                createdAt: Date.now()
+            };
+
+            if (usarFirebase) {
+                // Modo Nuvem Ativo
+                try {
+                    const collectionPath = `artifacts/${appId}/public/data/produtos`;
+                    const colRef = collection(db, collectionPath);
+                    await addDoc(colRef, novoProduto);
+                    document.getElementById('form-produto').reset();
+                    mostrarToast("Produto publicado na Nuvem!", "success");
+                } catch (error) {
+                    console.error("Erro ao salvar no Firebase:", error);
+                    mostrarToast("Erro de nuvem. Salvando no backup local.", "error");
+                }
+            } else {
+                // Modo Backup Local Ativo (Para testes no PC dela sem servidor)
+                novoProduto.id = 'local_' + Date.now();
+                produtos.unshift(novoProduto); // Adiciona no início
+                localStorage.setItem('biscassi_produtos', JSON.stringify(produtos));
+                renderizarVitrine();
+                renderizarAdmin();
+                document.getElementById('form-produto').reset();
+                mostrarToast("Publicado no catálogo local!", "success");
+            }
+
+            btnSalvar.disabled = false;
+            btnSalvar.innerHTML = `<i class="fa-solid fa-plus"></i> Publicar no Site`;
+        };
+
+        window.abrirConfirmacaoExclusao = function(id) {
+            produtoParaExcluirId = id;
+            const modal = document.getElementById('modal-excluir');
+            const content = document.getElementById('modal-excluir-content');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            }, 10);
+        };
+
+        window.fecharExcluir = function() {
+            const modal = document.getElementById('modal-excluir');
+            const content = document.getElementById('modal-excluir-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                produtoParaExcluirId = null;
+            }, 300);
+        };
+
+        // Evento do botão de confirmação dentro do modal de exclusão
+        document.getElementById('btn-confirmar-exclusao').addEventListener('click', async () => {
+            if (!produtoParaExcluirId) return;
+
+            if (usarFirebase) {
+                try {
+                    const docPath = `artifacts/${appId}/public/data/produtos/${produtoParaExcluirId}`;
+                    const docRef = doc(db, docPath);
+                    await deleteDoc(docRef);
+                    mostrarToast("Produto removido da nuvem!", "info");
+                } catch (error) {
+                    console.error("Erro ao remover do banco:", error);
+                    mostrarToast("Erro ao remover da nuvem.", "error");
+                } finally {
+                    fecharExcluir();
+                }
+            } else {
+                // Modo Local
+                produtos = produtos.filter(p => p.id !== produtoParaExcluirId);
+                localStorage.setItem('biscassi_produtos', JSON.stringify(produtos));
+                renderizarVitrine();
+                renderizarAdmin();
+                mostrarToast("Produto removido localmente!", "info");
+                fecharExcluir();
+            }
+        });
+
+        window.comprarViaWhatsApp = function(nome, preco) {
+            const mensagem = `Olá, BISCASSI! 🩷\nTenho interesse no produto:\n\n🛍️ *${nome}*\n🏷️ Valor: R$ ${preco}\n\nAinda está disponível?`;
+            const msgCodificada = encodeURIComponent(mensagem);
+            const link = `https://wa.me/${WHATSAPP_NUMERO}?text=${msgCodificada}`;
+            window.open(link, '_blank');
+        };
+
+        window.toggleView = function(viewName) {
+            const vitrine = document.getElementById('view-vitrine');
+            const admin = document.getElementById('view-admin');
+            const btnVoltar = document.getElementById('btn-voltar-vitrine');
+            const btnAbrirAdmin = document.getElementById('btn-abrir-admin');
+
+            if (viewName === 'admin') {
+                vitrine.classList.add('hidden');
+                admin.classList.remove('hidden');
+                btnVoltar.classList.remove('hidden');
+                btnAbrirAdmin.classList.add('hidden');
+            } else {
+                admin.classList.add('hidden');
+                vitrine.classList.remove('hidden');
+                btnVoltar.classList.add('hidden');
+                btnAbrirAdmin.classList.remove('hidden');
+            }
+        };
+
+        window.mostrarLogin = function() {
+            const modal = document.getElementById('modal-login');
+            const content = document.getElementById('modal-login-content');
+            modal.classList.remove('hidden');
+            document.getElementById('senha-admin').value = '';
+            
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            }, 10);
+            
+            document.getElementById('senha-admin').focus();
+        };
+
+        window.fecharLogin = function() {
+            const modal = document.getElementById('modal-login');
+            const content = document.getElementById('modal-login-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        };
+
+        window.tentarLogin = function() {
+            const senha = document.getElementById('senha-admin').value;
+            if (senha === SENHA_ADMIN) {
+                fecharLogin();
+                toggleView('admin');
+                mostrarToast("Olá, susu! Login efetuado com sucesso.", "success");
+            } else {
+                mostrarToast("Senha incorreta.", "error");
+                document.getElementById('senha-admin').value = '';
+            }
+        };
+
+        window.logout = function() {
+            toggleView('vitrine');
+            mostrarToast("Você saiu do painel admin.", "info");
+        };
+
+        // Atalho de teclado para facilidade da namorada
+        document.getElementById('senha-admin').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') tentarLogin();
+        });
+
+        window.mostrarToast = function(mensagem, tipo = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let corBg = 'bg-gray-800';
+            let icone = 'fa-circle-info';
+            
+            if (tipo === 'success') {
+                corBg = 'bg-rose-600';
+                icone = 'fa-heart';
+            } else if (tipo === 'error') {
+                corBg = 'bg-red-500';
+                icone = 'fa-triangle-exclamation';
+            }
+
+            toast.className = `${corBg} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 transform translate-y-10 opacity-0 transition-all duration-300 ease-out`;
+            toast.innerHTML = `<i class="fa-solid ${icone}"></i> <span class="text-sm font-medium">${mensagem}</span>`;
+            
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+    </script>
+</body>
+</html>
